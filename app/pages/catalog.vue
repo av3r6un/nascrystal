@@ -79,7 +79,7 @@ type CatalogAttribute = {
 };
 
 type CatalogResponse = {
-  categories: Array<{ id: number; name: string; sort_order: number }>;
+  categories: Array<{ id: number; name: string; sort_order: number; has_unarchived_products: boolean }>;
   attributes: CatalogAttribute[];
 };
 
@@ -254,7 +254,8 @@ const visibleAttributeOptions = (filterIndex: string, options: AttributeOption[]
 const allFilters = computed(() => {
   const catalog = catalogData.value;
   return {
-    category: [...(catalog?.categories ?? [])]
+    category: (catalog?.categories ?? [])
+      .filter(category => category.has_unarchived_products)
       .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
       .map(category => filterOption('category', String(category.id), category.name)),
     ...Object.fromEntries(Object.entries(FILTER_NAMES).map(([index, name]) => [

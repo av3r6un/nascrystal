@@ -182,6 +182,8 @@
     }
   },
   "cart": {
+    "yandex_delivery": "Yandex Delivery",
+    "yandex_delivery_description": "A manager will contact you to confirm the details. Your order will be sent via Yandex Delivery.",
     "title": "Cart",
     "payment_way": "Payment",
     "payment_placeholder": "Choose payment method",
@@ -296,6 +298,7 @@
     }
   },
   "panel": {
+    "yandex_delivery_instruction": "Contact the customer to confirm the delivery details, then manually create and fill out the order in Yandex Delivery.",
     "img_placeholder": "Image",
     "img_placeholder_caption": "Drag & drop or click for load image",
     "description_placeholder": "Enable option",

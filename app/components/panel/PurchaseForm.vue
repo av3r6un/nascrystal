@@ -51,7 +51,13 @@
         placeholder="@username"
       />
     </div>
-    <div class="purchase_form-block delivery panel_section">
+    <div v-if="deliveryType === 'yandex_courier'" class="purchase_form-block delivery panel_section">
+      <div class="panel_section-title">
+        {{ t('cart.yandex_delivery') }}
+      </div>
+      <p>{{ t('panel.yandex_delivery_instruction') }}</p>
+    </div>
+    <div v-else class="purchase_form-block delivery panel_section">
       <div class="panel_section-title">
         {{ t('panel.purchases.form.delivery_details') }}
         <span class="delivery_title">&laquo;{{ t(`panel.purchases.form.delivery.${deliveryType}`) }}&raquo;</span>

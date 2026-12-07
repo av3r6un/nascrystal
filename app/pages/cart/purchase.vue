@@ -53,7 +53,13 @@
             </div>
           </div>
         </div>
-        <div v-if="purchase.delivery" class="payment_info-delivery payment_section">
+        <div v-if="purchase.delivery?.module === 'yandex_courier'" class="payment_info-delivery payment_section">
+          <div class="payment_info-title">
+            {{ t('cart.yandex_delivery') }}
+          </div>
+          <p>{{ t('cart.yandex_delivery_description') }}</p>
+        </div>
+        <div v-else-if="purchase.delivery" class="payment_info-delivery payment_section">
           <div class="payment_info-title">
             {{ t('purchase.delivery.title') }}
           </div>

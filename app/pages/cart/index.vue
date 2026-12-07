@@ -33,7 +33,7 @@
             v-model="order"
             @submit="makeOrder"
           />
-          <div v-if="deliveryModules.length || deliveryModulesError" class="cart_form-section">
+          <div class="cart_form-section">
             <label for="delivery-module" class="delivery_section-title">Доставка</label>
             <p v-if="deliveryModulesError" role="alert">
               Не удалось загрузить способы доставки. <button type="button" class="base_link" @click="refreshDeliveryModules()">
@@ -45,6 +45,9 @@
               {{ t('cart.manual_delivery') }}
             </p>
             <CdekDelivery v-if="deliveryModule === 'cdek'" v-model="delivery" :quantity="deliveryQuantity" />
+            <p v-if="deliveryModule === 'yandex_courier'" class="delivery_section-description">
+              {{ t('cart.yandex_delivery_description') }}
+            </p>
           </div>
           <div class="cart_form-section">
             <div class="cart_form-info">
@@ -111,7 +114,11 @@ watch(deliveryModule, () => {
 }, { flush: 'sync' });
 const { data: deliveryOptions, error: deliveryModulesError, refresh: refreshDeliveryModules } = await useFetch<{ items: { code: string; name: string; configured: boolean }[] }>('/internal/delivery/modules');
 const deliveryModules = computed(() => deliveryOptions.value?.items.filter(module => module.configured) ?? []);
-const allDeliveryModules = computed(() => [{ id: 'manual', name: 'Самовывоз' }, ...deliveryModules.value.map(dm => ({ id: dm.code, name: dm.name }))]);
+const allDeliveryModules = computed(() => [
+  { id: 'manual', name: 'Самовывоз' },
+  { id: 'yandex_courier', name: t('cart.yandex_delivery') },
+  ...deliveryModules.value.map(dm => ({ id: dm.code, name: dm.name })),
+]);
 const deliveryQuantity = computed(() => cartItems.value.reduce((total, item) => total + (item.quantity?.value ?? 1), 0));
 const isSubmitting = ref(false);
 const purchaseIdempotencyKey = ref('');
@@ -166,7 +173,7 @@ const makeOrder = async () => {
       },
     })),
     price: subtotal.value,
-    delivery: deliveryModule.value === 'cdek' ? delivery.value : null,
+    delivery: deliveryModule.value === 'yandex_courier' ? { module: 'yandex_courier', data: {} } : delivery.value,
   };
 
   isSubmitting.value = true;

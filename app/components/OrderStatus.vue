@@ -36,17 +36,13 @@ const props = defineProps({
   },
 });
 
-const { tm } = useI18n();
+const { t } = useI18n();
 
-const phasesObj = tm('panel.statuses');
-const phases = computed(() => {
-  return Object.entries(phasesObj)
-    .filter(([key]) => key !== 'canceled')
-    .map(([key, label]) => ({
-      key,
-      label: String(label),
-    }));
-});
+const phaseKeys = ['created', 'processing', 'awaiting_payment', 'assembling', 'delivering', 'finished'];
+const phases = computed(() => phaseKeys.map(key => ({
+  key,
+  label: t(`panel.statuses.${key}`),
+})));
 
 const currentStatusIdx = computed(() => {
   return phases.value.findIndex(phase => phase.key === props.modelValue);

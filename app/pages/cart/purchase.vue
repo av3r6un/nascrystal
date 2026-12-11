@@ -122,6 +122,24 @@
           <NuxtLink to="/catalog" class="base_link btn_add">{{ t('purchase.back_to_catalog') }}</NuxtLink>
         </div>
       </div>
+      <div class="purchase_contacts payment_section">
+        <div class="purchase_contacts-title">
+          {{ t('purchase.contacts') }}
+        </div>
+        <div class="purchase_contacts-body">
+          <div v-for="(c, idx) in purchaseContacts" :key="idx" class="purchase_contact">
+            <div class="purchase_contact-name">
+              {{ c.name }}
+            </div>
+            <div v-for="l in c.links" :key="l.id" class="purchase_contact-link">
+              <div class="purchase_contact-platform">
+                {{ t(`contacts_page.${l.id}`) }}
+              </div>
+              <a :href="l.url" class="base_link">{{ l.text }}</a>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <div v-else class="payment_wrapper not_found">
       <div class="payment_icon">
@@ -216,6 +234,17 @@ const normalDate = computed(() => {
 });
 
 const NASID = computed(() => `NAS-${purchaseID.value.toFixed().padStart(4, '0')}`);
+
+const purchaseContacts = ref([
+  { name: 'Ульяна', links: [
+    { id: 'max', url: 'https://max.ru/u/f9LHodD0cOLzAu_ARk421-IlF_i3S0Y7-6JZfn49xaCMPSWr--PMpcUFaTI', text: '+7-961-440-30-09' },
+    { id: 'telegram', url: '//t.me/salimooova_u', text: '@salimooova_u' },
+  ] },
+  { name: 'Елена', links: [
+    { id: 'max', url: 'https://max.ru/u/f9LHodD0cOKV8jTzVdzSPSfasAVBb5AWsWn61xK4zjC9MIgEq_jhSzS2kw8', text: '+7-910-408-26-98' },
+    { id: 'telegram', url: '//t.me/Elena_78_111', text: '@Elena_78_111' },
+  ] },
+]);
 
 onMounted(async () => {
   try {
@@ -380,6 +409,46 @@ const trackingLink = computed(() => `https://lk.cdek.ru/order-history/trace?orde
       border-color: $brown;
       background: $brown;
       color: $white;
+    }
+  }
+}
+.purchase{
+  &_contacts{
+    max-width: 100%;
+    &-title{
+      text-align: center;
+      margin-bottom: 10px;
+      font-family: $title-font;
+      color: $brown;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    &-body{
+      display: flex;
+      gap: 15px;
+    }
+  }
+  &_contact{
+    font-family: $text-font;
+    &-name{
+      text-align: center;
+      font-weight: 600;
+      color: $brown;
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+    &-platform{
+      font-size: 14px;
+      min-width: 100px;
+      color: $brown;
+    }
+    &-link{
+      display: flex;
+      margin-bottom: 5px;
+      .base_link{
+        color: $light-brown;
+        text-decoration: underline;
+      }
     }
   }
 }

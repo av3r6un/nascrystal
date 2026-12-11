@@ -284,8 +284,8 @@ const visibleAttributeOptions = (filterIndex: string, options: AttributeOption[]
   ));
   if (filterIndex === 'color') {
     visible.sort((a, b) => {
-      const left = a.label || a.value;
-      const right = b.label || b.value;
+      const left = a.value;
+      const right = b.value;
       return Number(left.includes('#')) - Number(right.includes('#')) || colorCollator.value.compare(left, right);
     });
   }

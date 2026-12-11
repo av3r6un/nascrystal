@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-type Category = { id: number; name: string; sort_order: number; empty?: boolean };
+type Category = { id: number; parent_id: number | null; name: string; sort_order: number; empty?: boolean; is_legacy_root?: boolean; has_unarchived_products?: boolean };
 const props = defineProps<{ categories: Category[]; deleting: boolean; deleteError: string | null }>();
 const emit = defineEmits<{ saved: [categories: Category[]]; delete: [id: number] }>();
 const { t } = useI18n();
@@ -84,7 +84,14 @@ const saveError = ref(false);
 const saved = ref(false);
 const dirty = computed(() => draft.value.some((item, index) => item.id !== baseline.value[index]));
 
-watch(() => props.categories, (categories) => {
+const orderedRoots = (items: Category[]) => {
+  const nestedNames = new Set(items.filter(item => item.parent_id != null).map(item => item.name));
+  return items.filter(item => item.parent_id === null
+    && !(item.is_legacy_root && item.has_unarchived_products === false && nestedNames.has(item.name)))
+    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+};
+
+watch(() => orderedRoots(props.categories), (categories) => {
   if (saving.value) return;
   if (dirty.value) {
     const categoriesById = new Map(categories.map(category => [category.id, category]));
@@ -92,7 +99,7 @@ watch(() => props.categories, (categories) => {
     baseline.value = baseline.value.filter(id => categoriesById.has(id));
     return;
   }
-  draft.value = [...categories].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  draft.value = categories;
   baseline.value = draft.value.map(item => item.id);
 }, { immediate: true });
 
@@ -136,9 +143,9 @@ const save = async () => {
       headers: auth.authHeader,
       body: { items: draft.value.map((item, index) => ({ id: item.id, sort_order: index })) },
     });
-    const emptyById = new Map(props.categories.map(category => [category.id, category.empty]));
-    const categories = response.items.map(category => ({ ...category, empty: emptyById.get(category.id) }));
-    draft.value = [...categories].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+    const metadataById = new Map(props.categories.map(category => [category.id, category]));
+    const categories = response.items.map(category => ({ ...metadataById.get(category.id), ...category }));
+    draft.value = orderedRoots(categories);
     baseline.value = draft.value.map(item => item.id);
     emit('saved', categories);
     saved.value = true;

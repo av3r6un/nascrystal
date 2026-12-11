@@ -24,13 +24,13 @@ const route = useRoute();
 const finalSlug = computed(() => route.params.slug ? route.params.slug.join('.') : 'static');
 const staticPageKey = computed(() => `static-page-${finalSlug.value}-${locale.value}`);
 
-const fallBack = {
+const fallBack = computed(() => ({
   title: t('error.not_found'),
   description: null,
   meta_title: t('error.not_found'),
   meta_description: null,
   og_image: null,
-};
+}));
 
 const { data } = await useAsyncData<Record<string, unknown>>(
   staticPageKey,
@@ -38,11 +38,22 @@ const { data } = await useAsyncData<Record<string, unknown>>(
     params: { locale: locale.value },
   }),
   {
-    default: () => fallBack,
+    default: () => fallBack.value,
     watch: [finalSlug, locale],
   },
 );
-const page = computed(() => data.value ?? fallBack);
+const page = computed(() => data.value ?? fallBack.value);
+const pageTitle = computed(() => {
+  const { meta_title, title } = page.value;
+  return (typeof meta_title === 'string' && meta_title.trim())
+    || (typeof title === 'string' && title.trim())
+    || t('error.not_found');
+});
+
+useSeoMeta({
+  title: () => pageTitle.value,
+  ogTitle: () => `${pageTitle.value} | NAS Crystal`,
+});
 
 const hasContent = computed(() => Boolean(page.value?.content));
 const pageBlocks = computed(() => page.value?.content?.blocks ?? []);

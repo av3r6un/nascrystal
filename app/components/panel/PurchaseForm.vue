@@ -51,17 +51,15 @@
         placeholder="@username"
       />
     </div>
-    <div v-if="deliveryType === 'yandex_courier'" class="purchase_form-block delivery panel_section">
-      <div class="panel_section-title">
-        {{ t('cart.yandex_delivery') }}
-      </div>
-      <p>{{ t('panel.yandex_delivery_instruction') }}</p>
-    </div>
-    <div v-else class="purchase_form-block delivery panel_section">
+    <p v-if="deliveryType === 'yandex_courier'" class="purchase_form-delivery-note">
+      <strong>{{ t('cart.yandex_delivery') }}</strong> ·
+      {{ t(deliveryData.yandex_self_check === true ? 'panel.purchase.yandex_self_check' : 'panel.yandex_delivery_instruction') }}
+    </p>
+    <div v-else-if="deliveryType === 'cdek'" class="purchase_form-block delivery panel_section">
       <div class="panel_section-title">
         {{ t('panel.purchases.form.delivery_details') }}
         <span class="delivery_title">&laquo;{{ t(`panel.purchases.form.delivery.${deliveryType}`) }}&raquo;</span>
-        <div class="refresh_button" @click="emit('refreshState', 'delivery')">
+        <div v-if="deliveryType === 'cdek'" class="refresh_button" @click="emit('refreshState', 'delivery')">
           <Icon name="nsc:refresh" :size="24" />
         </div>
       </div>
@@ -177,7 +175,7 @@
             :model-value="deliveryData.package?.weight ?? 0"
             type="number"
             name="panel.purchases.form.delivery_weight"
-            placeholder="100 г"
+            :placeholder="t('panel.weight_example')"
             class="dimension"
             required
             @update:model-value="value => updatePackage('weight', value)"
@@ -186,7 +184,7 @@
             :model-value="deliveryData.package?.length ?? 0"
             type="number"
             name="panel.purchases.form.delivery_length"
-            placeholder="10 см"
+            :placeholder="t('panel.dimension_example')"
             class="dimension"
             required
             @update:model-value="value => updatePackage('length', value)"
@@ -197,7 +195,7 @@
             :model-value="deliveryData.package?.width ?? 0"
             type="number"
             name="panel.purchases.form.delivery_width"
-            placeholder="10 см"
+            :placeholder="t('panel.dimension_example')"
             class="dimension"
             required
             @update:model-value="value => updatePackage('width', value)"
@@ -206,7 +204,7 @@
             :model-value="deliveryData.package?.height ?? 0"
             type="number"
             name="panel.purchases.form.delivery_height"
-            placeholder="10 см"
+            :placeholder="t('panel.dimension_example')"
             class="dimension"
             required
             @update:model-value="value => updatePackage('height', value)"
@@ -370,7 +368,7 @@ const paymentProvider = computed(() => t(`panel.purchases.form.payment_providers
 const paymentUpdated = computed(() => new Date(props.paymentData?.updated_ts * 1000));
 const paymentConfirm = computed(() => props.paymentData?.confirmation_url);
 
-const deliveryMethods = ref([{ id: 'courier', name: 'Курьер' }, { id: 'pickup_point', name: 'ПВЗ' }]);
+const deliveryMethods = ['courier', 'pickup_point'].map(id => ({ id, name: `panel.purchases.form.delivery_methods.${id}` }));
 const deliveryMethod = computed({
   get: () => props.deliveryData.to_location ? 'courier' : 'pickup_point',
   set: (val) => {
@@ -440,6 +438,15 @@ const toClipboard = async (val: string) => {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  &-delivery-note{
+    contain: inline-size;
+    min-width: 0;
+    margin: 0;
+    color: $brown;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
   &-block{
     &__item{
       .name{

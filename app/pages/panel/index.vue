@@ -31,7 +31,7 @@
             <span class="dashboard_orders-customer">{{ purchase.contact_info.name }}</span>
             <span class="dashboard_orders-products">{{ purchaseProductsText(purchase) }}</span>
             <span class="dashboard_orders-total">{{ purchaseTotal(purchase) }} ₽</span>
-            <span class="dashboard_orders-status" :class="purchase.status">{{ t(`panel.statuses.${purchase.status}`) }}</span>
+            <span class="dashboard_orders-status" :class="purchase.displayStatus">{{ t(`panel.statuses.${purchase.displayStatus}`) }}</span>
             <span class="dashboard_orders-date">{{ formatPurchaseDate(purchase.created_ts) }}</span>
           </NuxtLink>
         </div>
@@ -148,6 +148,7 @@ type ProductStatsResponse = {
 };
 
 type DashboardPurchase = {
+  displayStatus: string;
   id: number;
   created_ts: number;
   status: string;

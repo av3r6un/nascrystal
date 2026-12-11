@@ -39,10 +39,12 @@
     ]
   },
   "catalog": {
+    "search_submit": "Search",
     "warning": "There are no items in out catalog yet.",
     "filters": {
       "size": "Size",
       "category": "Category",
+      "subcategory": "Subcategory",
       "color": "Color",
       "form": "Form",
       "cuts": "Cuts"
@@ -182,8 +184,15 @@
     }
   },
   "cart": {
+    "delivery_title": "Delivery",
+    "delivery_load_error": "Could not load delivery methods.",
+    "retry": "Retry",
+    "comment_label": "Order comment",
+    "comment_placeholder": "Your comment",
+    "choose_delivery": "Choose a delivery method",
     "yandex_delivery": "Yandex Delivery",
-    "yandex_delivery_description": "A manager will contact you to confirm the details. Your order will be sent via Yandex Delivery.",
+    "yandex_delivery_description": "A manager will contact you to confirm the details. Your order will be sent via Yandex Delivery. You can do it yourself following this {link}.",
+    "instruction": "instruction",
     "title": "Cart",
     "payment_way": "Payment",
     "payment_placeholder": "Choose payment method",
@@ -298,7 +307,20 @@
     }
   },
   "panel": {
-    "yandex_delivery_instruction": "Contact the customer to confirm the delivery details, then manually create and fill out the order in Yandex Delivery.",
+    "purchase": {
+      "yandex_self_check": "The customer will book the delivery themselves"
+    },
+    "order_date_heading": "{order} dated {date}",
+    "cdek_draft_saved": "Changes saved on the site. Save again after CDEK confirms registration.",
+    "cdek_changes_pending": "Changes sent to CDEK and awaiting confirmation.",
+    "save_changes_first": "Save the order changes first.",
+    "cdek_sign_in": "Sign in again to perform this CDEK action.",
+    "cdek_action_error": "Could not complete the CDEK action.",
+    "order_save_error": "Could not save the order.",
+    "weight_example": "100 g",
+    "dimension_example": "10 cm",
+    "purchase_comment": "Customer comment",
+    "yandex_delivery_instruction": "Confirm the details with the customer and book the delivery manually.",
     "img_placeholder": "Image",
     "img_placeholder_caption": "Drag & drop or click for load image",
     "description_placeholder": "Enable option",
@@ -590,6 +612,7 @@
       "created": "Created",
       "processing": "Processing",
       "awaiting_payment": "Awaiting payment",
+      "payment_canceled": "Payment canceled",
       "assembling": "Being packed",
       "delivering": "Delivering",
       "finished": "Finished",

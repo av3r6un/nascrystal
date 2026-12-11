@@ -1,7 +1,5 @@
 import { callFastApiAsNitro } from '@@/server/services/auth.service';
 
-const STOCK_TIMEOUT_MS = Number(process.env.NUXT_FASTAPI_STOCK_TIMEOUT_MS) || 15000;
-
 type StockBody = {
   items?: unknown[];
   page_index?: number;
@@ -23,7 +21,7 @@ const getStockBody = (response: StockEnvelope | StockBody | null | undefined) =>
 export default defineEventHandler(async (event) => {
   const requestQuery = getQuery(event);
   const allowedKeys = [
-    'page_index', 'page_size', 'category', 'fixation', 'cuts', 'size', 'color', 'form',
+    'page_index', 'page_size', 'search', 'category', 'fixation', 'cuts', 'size', 'color', 'form',
     '0', '1', '2', '3', '4',
   ];
   const normalizedQuery = Object.fromEntries(
@@ -37,7 +35,7 @@ export default defineEventHandler(async (event) => {
     const response = await callFastApiAsNitro<StockEnvelope | StockBody>(event, '/api/stock/', {
       method: 'GET',
       query: normalizedQuery,
-      timeout: STOCK_TIMEOUT_MS,
+      timeout: 0,
     });
 
     const body = getStockBody(response);

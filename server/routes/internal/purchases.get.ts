@@ -1,12 +1,23 @@
 import { callFastApiAsUser } from '@@/server/services/auth.service';
 
+type PurchaseRow = {
+  status: string;
+  payment?: { status: string; confirmation_url?: string | null } | null;
+};
+
 export default defineEventHandler(async (event) => {
   try {
-    const response = await callFastApiAsUser<{ body: { items: unknown[] } }>(event, '/api/purchases/', {
+    const response = await callFastApiAsUser<{ body: { items: PurchaseRow[] } }>(event, '/api/purchases/', {
       method: 'GET',
     });
 
-    return Array.isArray(response?.body.items) ? response.body.items : [];
+    return (response?.body?.items ?? []).map(purchase => ({
+      ...purchase,
+      paymentUrl: purchase.payment?.status === 'canceled' ? null : purchase.payment?.confirmation_url,
+      displayStatus: purchase.status === 'awaiting_payment' && purchase.payment?.status === 'canceled'
+        ? 'payment_canceled'
+        : purchase.status,
+    }));
   }
   catch (error) {
     throw createError({

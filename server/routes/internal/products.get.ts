@@ -34,7 +34,6 @@ export default defineEventHandler(async (event) => {
     const response = await $fetch<ProductsEnvelope | ProductsBody>(`${baseUrl}/api/products/`, {
       method: 'GET',
       retry: 0,
-      timeout: Number(process.env.NUXT_FASTAPI_TIMEOUT_MS ?? 4000),
       headers: {
         Authorization: authHeader,
       },

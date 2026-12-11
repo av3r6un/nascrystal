@@ -18,8 +18,32 @@
           </NuxtLink>
         </div>
         <div v-else class="catalog_body-content">
-          <CatalogFilters v-model="filtersQuery" class="catalog_sticky-filters" :filters="allFilters" :show-form="showFormFilter" />
+          <CatalogFilters v-model="filtersQuery" class="catalog_sticky-filters" :filters="allFilters" :show-form="showFormFilter">
+            <template #categories>
+              <details class="category-tree" open>
+                <summary>
+                  {{ t('catalog.filters.category') }}
+                  <Icon name="nsc:toggle-down" />
+                </summary>
+                <div class="category-tree-items">
+                  <button
+                    v-for="row in categoryRows"
+                    :key="row.item.id"
+                    type="button"
+                    :style="{ paddingInlineStart: row.depth * 16 + 'px' }"
+                    :aria-pressed="isFilterOptionSelected('category', String(row.item.id))"
+                    :aria-expanded="row.expanded"
+                    :disabled="!isFilterOptionAvailable('category', String(row.item.id)) && !isFilterOptionSelected('category', String(row.item.id))"
+                    @click="selectCategory(row.item.id, row.expanded)"
+                  >
+                    {{ row.item.name }}
+                  </button>
+                </div>
+              </details>
+            </template>
+          </CatalogFilters>
           <div class="catalog_body-stock">
+            <ProductSearch v-model="searchDraft" @submit="submitSearch" />
             <div class="catalog_grid">
               <div v-for="item in stockItems" :key="item.id" class="catalog_item">
                 <StockCard :product="item" />
@@ -48,7 +72,8 @@ definePageMeta({
   pageKey: 'catalog',
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const colorCollator = computed(() => new Intl.Collator(locale.value, { numeric: true }));
 const route = useRoute();
 const router = useRouter();
 const isClient = ref(false);
@@ -79,7 +104,7 @@ type CatalogAttribute = {
 };
 
 type CatalogResponse = {
-  categories: Array<{ id: number; name: string; sort_order: number; has_unarchived_products: boolean }>;
+  categories: Array<{ id: number; parent_id: number | null; name: string; sort_order: number; has_unarchived_products: boolean }>;
   attributes: CatalogAttribute[];
 };
 
@@ -179,9 +204,16 @@ onBeforeUnmount(() => {
   }
 });
 
-const requestFilters = computed(() => Object.fromEntries(
-  Object.entries(filtersQuery.value).filter(([, value]) => value.trim().length > 0),
-));
+const searchDraft = ref('');
+const submittedSearch = ref('');
+const submitSearch = (query: string) => {
+  currentPageIndex.value = 0;
+  submittedSearch.value = query;
+};
+const requestFilters = computed(() => ({
+  ...Object.fromEntries(Object.entries(filtersQuery.value).filter(([, value]) => value.trim().length > 0)),
+  search: submittedSearch.value || undefined,
+}));
 const stockRequestQuery = computed(() => ({
   page_index: currentPageIndex.value,
   ...requestFilters.value,
@@ -244,20 +276,58 @@ const filterOption = (filterIndex: string, value: string, label: string) => {
   });
   return option;
 };
-const visibleAttributeOptions = (filterIndex: string, options: AttributeOption[]) => (
-  options.filter(option => (
+const visibleAttributeOptions = (filterIndex: string, options: AttributeOption[]) => {
+  const visible = options.filter(option => (
     !['size', 'color'].includes(filterIndex)
     || isFilterOptionAvailable(filterIndex, option.value)
     || isFilterOptionSelected(filterIndex, option.value)
-  ))
-);
+  ));
+  if (filterIndex === 'color') {
+    visible.sort((a, b) => {
+      const left = a.label || a.value;
+      const right = b.label || b.value;
+      return Number(left.includes('#')) - Number(right.includes('#')) || colorCollator.value.compare(left, right);
+    });
+  }
+  return visible;
+};
+const collapsedCategory = ref<number | null>(null);
+watch(() => filtersQuery.value.category, () => {
+  collapsedCategory.value = null;
+}, { flush: 'sync' });
+const selectCategory = (id: number, expanded?: boolean) => {
+  filtersQuery.value = { ...filtersQuery.value, category: String(id) };
+  collapsedCategory.value = expanded ? id : null;
+};
+const categoryPath = computed(() => {
+  const byId = new Map(catalogData.value?.categories.map(item => [item.id, item]));
+  const path = [];
+  let node = byId.get(Number(filtersQuery.value.category?.split(',')[0]));
+  while (node) {
+    path.unshift(node);
+    node = node.parent_id == null ? undefined : byId.get(node.parent_id);
+  }
+  return path;
+});
+const categoryRows = computed(() => {
+  const categories = catalogData.value?.categories ?? [];
+  const parents = new Set(categories.filter(item => item.has_unarchived_products).map(item => item.parent_id));
+  const rows: Array<{ item: CatalogResponse['categories'][number]; depth: number; expanded?: boolean }> = [];
+  function appendChildren(parentId: number | null, depth: number) {
+    const siblings = categories.filter(item => (item.parent_id ?? null) === parentId && item.has_unarchived_products);
+    siblings.sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+    for (const item of siblings) {
+      const expanded = parents.has(item.id) ? categoryPath.value[depth]?.id === item.id && collapsedCategory.value !== item.id : undefined;
+      rows.push({ item, depth, expanded });
+      if (expanded) appendChildren(item.id, depth + 1);
+    }
+  }
+  appendChildren(null, 0);
+  return rows;
+});
 const allFilters = computed(() => {
   const catalog = catalogData.value;
   return {
-    category: (catalog?.categories ?? [])
-      .filter(category => category.has_unarchived_products)
-      .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
-      .map(category => filterOption('category', String(category.id), category.name)),
     ...Object.fromEntries(Object.entries(FILTER_NAMES).map(([index, name]) => [
       index,
       visibleAttributeOptions(
@@ -276,8 +346,7 @@ const showFormFilter = computed(() => {
   if (fixations.includes('K9')) return true;
   const categoryId = selectedCategories.value[0];
   if (!categoryId) return false;
-  const category = catalogData.value?.categories.find(item => String(item.id) === categoryId);
-  if (!category?.name.toLowerCase().startsWith('пришивные')) return false;
+  if (!categoryPath.value.some(item => item.name.toLowerCase().startsWith('пришивные'))) return false;
   return availabilityData.value?.k9CategoryIds.includes(categoryId) ?? false;
 });
 
@@ -299,6 +368,50 @@ const nextPage = () => {
 </script>
 
 <style lang="scss" scoped>
+.category-tree {
+  color: $light-brown;
+  font-weight: 300;
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  &[open] summary svg { transform: rotate(180deg); }
+  &-items {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+    max-height: 310px;
+    overflow-y: auto;
+  }
+  button {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-align: start;
+    font: inherit;
+    font-size: 14px;
+    color: inherit;
+    cursor: pointer;
+    &[aria-pressed="true"] { color: $brown; font-weight: 500; }
+    &[aria-expanded]::before {
+      content: '';
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      margin-inline: 1px 7px;
+      vertical-align: 2px;
+      border: solid currentColor;
+      border-width: 1px 1px 0 0;
+      opacity: .5;
+      transform: rotate(45deg);
+    }
+    &[aria-expanded="true"]::before { transform: rotate(135deg); }
+    &:disabled { opacity: .6; cursor: default; }
+  }
+}
 .catalog{
   padding: 112px 0;
   .catalog_sticky-filters{

@@ -34,20 +34,42 @@
             @submit="makeOrder"
           />
           <div class="cart_form-section">
-            <label for="delivery-module" class="delivery_section-title">Доставка</label>
+            <label for="delivery-module" class="delivery_section-title required">{{ t('cart.delivery_title') }}</label>
             <p v-if="deliveryModulesError" role="alert">
-              Не удалось загрузить способы доставки. <button type="button" class="base_link" @click="refreshDeliveryModules()">
-                Повторить
+              {{ t('cart.delivery_load_error') }} <button type="button" class="base_link" @click="refreshDeliveryModules()">
+                {{ t('cart.retry') }}
               </button>
             </p>
-            <PanelSelection v-model="deliveryModule" :options="allDeliveryModules" />
+            <PanelSelection v-model="deliveryModule" :options="allDeliveryModules" placeholder="cart.choose_delivery" />
             <p v-if="deliveryModule === 'manual'" class="delivery_section-description">
               {{ t('cart.manual_delivery') }}
             </p>
             <CdekDelivery v-if="deliveryModule === 'cdek'" v-model="delivery" :quantity="deliveryQuantity" />
-            <p v-if="deliveryModule === 'yandex_courier'" class="delivery_section-description">
-              {{ t('cart.yandex_delivery_description') }}
-            </p>
+            <i18n-t
+              v-if="deliveryModule === 'yandex_courier'"
+              keypath="cart.yandex_delivery_description"
+              tag="p"
+              scope="global"
+              class="delivery_section-description"
+            >
+              <template #link>
+                <NuxtLink to="/faq" class="base_link"><u>{{ t('cart.instruction') }}</u></NuxtLink>
+              </template>
+            </i18n-t>
+            <CmsElementsCheckbox
+              v-if="deliveryModule === 'yandex_courier'"
+              v-model="order.yandex_self_check"
+              title="cart.yandex_self_check"
+            />
+          </div>
+          <div class="cart_form-section">
+            <label for="comm" class="delivery_section-title">{{ t('cart.comment_label') }}</label>
+            <textarea
+              id="comm"
+              v-model="order.comment"
+              class="input_wide-textarea"
+              :placeholder="t('cart.comment_placeholder')"
+            />
           </div>
           <div class="cart_form-section">
             <div class="cart_form-info">
@@ -76,7 +98,7 @@
             </div>
           </div>
           <div class="cart_form-section transparent">
-            <button type="submit" class="btn btn_submit" :form="formId" :disabled="isSubmitting || (deliveryModule === 'cdek' && !delivery)">
+            <button type="submit" class="btn btn_submit" :form="formId" :disabled="isSubmitting || !selectedDelivery">
               {{ t('cart.submit') }}
             </button>
             <span class="caption">{{ t('cart.caption') }}</span>
@@ -106,6 +128,8 @@ const order = ref({
   email: '',
   consent: false,
   privacy: false,
+  comment: '',
+  yandex_self_check: false,
 });
 const deliveryModule = ref('');
 const delivery = ref<{ module: string; data: Record<string, unknown> } | null>(null);
@@ -115,7 +139,7 @@ watch(deliveryModule, () => {
 const { data: deliveryOptions, error: deliveryModulesError, refresh: refreshDeliveryModules } = await useFetch<{ items: { code: string; name: string; configured: boolean }[] }>('/internal/delivery/modules');
 const deliveryModules = computed(() => deliveryOptions.value?.items.filter(module => module.configured) ?? []);
 const allDeliveryModules = computed(() => [
-  { id: 'manual', name: 'Самовывоз' },
+  { id: 'manual', name: t('panel.purchases.form.delivery.manual') },
   { id: 'yandex_courier', name: t('cart.yandex_delivery') },
   ...deliveryModules.value.map(dm => ({ id: dm.code, name: dm.name })),
 ]);
@@ -152,12 +176,23 @@ type CreatePurchaseResponse = {
   };
 };
 
+const selectedDelivery = computed(() => {
+  if (deliveryModule.value === 'yandex_courier') {
+    return { module: deliveryModule.value, data: { yandex_self_check: order.value.yandex_self_check } };
+  }
+  if (deliveryModule.value === 'manual') {
+    return { module: deliveryModule.value, data: {} };
+  }
+  return deliveryModule.value === 'cdek' ? delivery.value : null;
+});
+
 const makeOrder = async () => {
   if (isSubmitting.value || cartItems.value.length === 0) return;
   if (!order.value.consent || !order.value.privacy) return;
-  if (deliveryModule.value === 'cdek' && !delivery.value) return;
+  if (!selectedDelivery.value) return;
 
   const newOrder = {
+    comment: order.value.comment.trim() || undefined,
     customer: {
       name: order.value.name,
       phone: order.value.phone,
@@ -173,7 +208,7 @@ const makeOrder = async () => {
       },
     })),
     price: subtotal.value,
-    delivery: deliveryModule.value === 'yandex_courier' ? { module: 'yandex_courier', data: {} } : delivery.value,
+    delivery: selectedDelivery.value,
   };
 
   isSubmitting.value = true;
@@ -191,6 +226,8 @@ const makeOrder = async () => {
       throw new Error('Purchase UUID is missing in create purchase response');
     }
     order.value = {
+      yandex_self_check: false,
+      comment: '',
       username: '',
       phone: '',
       name: '',
@@ -275,6 +312,9 @@ const makeOrder = async () => {
         padding: 0;
         border: none;
       }
+      .input_wide-textarea{
+        margin-bottom: 0;
+      }
     }
     &-value{
       color: $brown;
@@ -308,6 +348,17 @@ const makeOrder = async () => {
       color: $brown;
       font-weight: 600;
       font-size: 16px;
+      &.required{
+        position: relative;
+        &:after{
+          position: relative;
+          content: '*';
+          right: -2px;
+          color: red;
+          font-size: 11px;
+          top: -5px;
+        }
+      }
     }
     &-description{
       color: $light-brown;

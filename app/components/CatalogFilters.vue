@@ -9,6 +9,7 @@
       </button>
     </div>
     <div v-show="showFilters" class="filters_body">
+      <slot name="categories" />
       <CatalogFilter
         v-for="filter in visibleFilters"
         :key="filter.propertyIndex"
@@ -70,13 +71,6 @@ onMounted(() => {
 
 const filtersMap = ref<FilterDefinition[]>([
   {
-    name: 'catalog.filters.category',
-    propertyIndex: 'category',
-    initialState: false,
-    single: true,
-    modelValue: [],
-  },
-  {
     name: 'catalog.filters.cuts',
     propertyIndex: 'cuts',
     initialState: false,
@@ -134,6 +128,7 @@ const syncFiltersFromModelValue = (modelValue: Record<string, unknown>) => {
 
 const filtersQuery = computed(() => {
   const query: Record<string, string> = {};
+  if (props.modelValue.category) query.category = props.modelValue.category;
   if (typeof props.modelValue.fixation === 'string' && props.modelValue.fixation) {
     query.fixation = props.modelValue.fixation;
   }
@@ -157,7 +152,7 @@ const updateState = (filter: FilterDefinition, val: string[]) => {
 };
 
 const filtersApplied = computed(() => {
-  return Boolean(props.modelValue.fixation) || visibleFilters.value.some(filter => filter.modelValue.length);
+  return Boolean(props.modelValue.category || props.modelValue.fixation) || visibleFilters.value.some(filter => filter.modelValue.length);
 });
 
 const clearFilters = () => {

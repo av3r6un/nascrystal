@@ -50,27 +50,29 @@
                 </span>
               </div>
               <div class="purchases_table-data td product">
-                <span v-for="(pr, idx) in pur.products" :key="pr.id" :title="pr.sku" @click.stop="toClipboard(pr.sku)">
-                  {{ pr.name }} (x{{ pr.quantity.value }})<span v-if="idx < pur.products.length - 1">, </span>
-                </span>
+                <div class="product-summary">
+                  <span v-for="(pr, idx) in pur.products" :key="pr.id" :title="pr.sku" @click.stop="toClipboard(pr.sku)">
+                    {{ pr.name }} (x{{ pr.quantity.value }})<span v-if="idx < pur.products.length - 1">, </span>
+                  </span>
+                </div>
               </div>
               <div class="purchases_table-data td price">
                 <div
                   class="payment_link"
-                  :class="{ active: pur.payment?.confirmation_url }"
-                  @click="toClipboard(pur.payment.confirmation_url)"
+                  :class="{ active: pur.paymentUrl }"
+                  @click="pur.paymentUrl && toClipboard(pur.paymentUrl)"
                 >
-                  <span class="price" :class="{ active: pur.payment?.confirmation_url }">
+                  <span class="price" :class="{ active: pur.paymentUrl }">
                     {{ totalPrice(pur.products) }} ₽
                   </span>
-                  <span v-if="pur.payment?.confirmation_url">
+                  <span v-if="pur.paymentUrl">
                     <Icon name="nsc:copy" :size="16" />
                   </span>
                 </div>
               </div>
-              <div class="purchases_table-data td status" :class="pur.status">
+              <div class="purchases_table-data td status" :class="pur.displayStatus">
                 <div class="purchase_status">
-                  {{ t(`panel.statuses.${pur.status}`) }}
+                  {{ t(`panel.statuses.${pur.displayStatus}`) }}
                 </div>
               </div>
             </div>
@@ -261,6 +263,14 @@ const totalPrice = (products: Array<object>) => {
       &.product{
         font-weight: 600;
         color: $brown;
+        min-width: 0;
+        .product-summary{
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 3;
+          overflow: hidden;
+          overflow-wrap: anywhere;
+        }
         span{
           cursor: pointer;
         }

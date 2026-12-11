@@ -34,25 +34,27 @@
       <div class="purchase_info">
         <div class="purchase_info-wrapper">
           <div class="purchase_info-title">
-            <span class="title">
-              {{ t('panel.purchases.purchase') }}
-              от
-              {{ d(new Date(pur.created_ts * 1000), 'short') }}
+            <span class="title" @click="toClipboard(purClientLink)">
+              {{ t('panel.order_date_heading', { order: t('panel.purchases.purchase'), id: pur.id, date: d(new Date(pur.created_ts * 1000), 'short') }) }}
             </span>
             <span class="time">{{ d(new Date(pur.created_ts * 1000), 'small') }}</span>
           </div>
-          <div v-if="deliveryError" class="purchase_delivery panel_section">
-            <template v-if="pur.delivery?.module === 'cdek'">
-              <p role="alert">
-                {{ deliveryError }}
-              </p>
-            </template>
+          <div v-if="pur.comment" class="purchase_comment panel_section">
+            <div class="purchase_comment-title">
+              {{ t('panel.purchase_comment') }}
+            </div>
+            <p class="purchase_comment-content">
+              {{ pur.comment }}
+            </p>
           </div>
+          <p v-if="deliveryError" role="alert">
+            {{ deliveryError }}
+          </p>
           <p v-if="pur.delivery_update_status === 'draft'" role="status">
-            Изменения сохранены на сайте. Повторите сохранение после подтверждения регистрации СДЭК.
+            {{ t('panel.cdek_draft_saved') }}
           </p>
           <p v-else-if="pur.delivery_status?.editing?.state === 'accepted' || pur.delivery_status?.editing?.state === 'pending'" role="status">
-            Изменения отправлены в СДЭК и ожидают подтверждения.
+            {{ t('panel.cdek_changes_pending') }}
           </p>
           <fieldset :disabled="pur.delivery_editable === false || updating" style="border: 0; padding: 0; margin: 0; min-width: 0;">
             <PanelPurchaseForm
@@ -75,7 +77,6 @@
             </button>
           </fieldset>
         </div>
-        <div class="purchase_delivery" />
       </div>
     </div>
   </article>
@@ -123,6 +124,7 @@ type PurchaseProduct = {
 };
 
 type PurchaseDetails = {
+  comment?: string | null;
   delivery_editable?: boolean;
   delivery_update_status?: string | null;
   delivery_can_dispatch?: boolean;
@@ -171,6 +173,11 @@ const { data, pending: loading, error } = await useAsyncData(
 );
 
 const pur = computed(() => data.value);
+
+const purClientLink = computed(() => {
+  const link = `https://nascrystal.ru/cart/purchase?purchase=${pur.value.uuid}`;
+  return link;
+});
 
 const cityCodes = ref<PurchaseDetails['cdek_city_codes']>();
 const citiesLoading = ref(false);
@@ -244,14 +251,14 @@ const deliveryError = ref('');
 const deliveryAction = async (action: string) => {
   if (updating.value) return;
   if (hasChanges.value) {
-    deliveryError.value = 'Сначала сохрани изменения заказа.';
+    deliveryError.value = t('panel.save_changes_first');
     return;
   }
   updating.value = true;
   deliveryError.value = '';
   try {
     if (!await auth.ensureValidAccessToken()) {
-      deliveryError.value = 'Войди в панель заново, чтобы выполнить действие со СДЭК.';
+      deliveryError.value = t('panel.cdek_sign_in');
       return;
     }
     data.value = await $fetch<PurchaseDetails>('/internal/purchase/delivery', {
@@ -261,7 +268,7 @@ const deliveryAction = async (action: string) => {
   }
   catch (error) {
     deliveryError.value = (error as { data?: { data?: { message?: string } } }).data?.data?.message
-      || 'Не удалось выполнить действие со СДЭК';
+      || t('panel.cdek_action_error');
     try {
       data.value = await $fetch<PurchaseDetails>('/internal/purchase', {
         headers: auth.authHeader, query: { id: route.params.id },
@@ -377,7 +384,7 @@ const updatePurchase = async () => {
   }
   catch (error) {
     deliveryError.value = (error as { data?: { data?: { message?: string } } }).data?.data?.message
-      || 'Не удалось сохранить заказ и данные СДЭК';
+      || t('panel.order_save_error');
   }
   finally {
     updating.value = false;
@@ -415,9 +422,30 @@ const updateForm = (key: string, value: Record<string, unknown>) => {
     ...(key === 'recipient' ? { recipient: value } : value),
   } } };
 };
+
+const toClipboard = async (val: string) => {
+  if (navigator.clipboard) {
+    await navigator.clipboard.writeText(val);
+    return;
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = val;
+  document.body.append(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  textarea.remove();
+};
 </script>
 
 <style lang="scss" scoped>
+.purchase-comment {
+  contain: inline-size;
+  p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
 .purchase{
   container-type: inline-size;
   @container (max-width: 680px) {
@@ -425,7 +453,27 @@ const updateForm = (key: string, value: Record<string, unknown>) => {
       flex-direction: column;
     }
   }
+  &_comment{
+    &-title{
+      color: $brown;
+      font-weight: 600;
+      font-family: $text-font;
+      font-size: 18px;
+    }
+    &-content{
+      color: $light-brown;
+      font-size: 15px;
+      font-weight: 600;
+      margin-left: 12px;
+      max-width: 360px;
+    }
+  }
   &_info{
+    &-title{
+      .title{
+        cursor: pointer;
+      }
+    }
     &-price{
       display: flex;
       flex-direction: column;
@@ -490,6 +538,9 @@ const updateForm = (key: string, value: Record<string, unknown>) => {
       .base_title{
         margin-bottom: 0;
       }
+    }
+    &-item{
+      margin-bottom: 10px;
     }
   }
   &_wrapper{

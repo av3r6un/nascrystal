@@ -17,6 +17,7 @@ type CustomerPayload = {
 };
 
 type PurchasePayload = {
+  comment?: string;
   customer?: CustomerPayload;
   items?: PurchaseItemPayload[];
   price?: unknown;
@@ -45,6 +46,7 @@ export default defineEventHandler(async (event) => {
     !isNonEmptyString(body?.customer?.name)
     || !isNonEmptyString(body?.customer?.phone)
     || !isNonEmptyString(body?.customer?.email)
+    || !isNonEmptyString(body.delivery?.module)
     || !Array.isArray(body.items)
     || body.items.length === 0
     || typeof body.price !== 'number'
@@ -83,6 +85,7 @@ export default defineEventHandler(async (event) => {
     const response = await callFastApiAsNitro<FastApiPurchaseResponse>(event, '/api/purchases/', {
       method: 'POST',
       body: {
+        comment: isNonEmptyString(body.comment) ? body.comment.trim() : undefined,
         customer: {
           name: body.customer.name.trim(),
           phone: body.customer.phone.trim(),
@@ -91,7 +94,7 @@ export default defineEventHandler(async (event) => {
         },
         items,
         price: body.price,
-        delivery: body.delivery,
+        delivery: body.delivery?.module === 'manual' ? null : body.delivery,
       },
       headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
       timeout: 65000,

@@ -54,7 +54,7 @@ type CatalogAttribute = {
 
 type CatalogResponse = {
   attributes: CatalogAttribute[];
-  categories: Array<{ id: number; name: string; sort_order: number; empty?: boolean }>;
+  categories: Array<{ id: number; parent_id: number | null; name: string; sort_order: number; empty?: boolean }>;
 };
 
 const ensureAuthorized = async () => {

@@ -21,15 +21,7 @@
         {{ t('panel.stock.load_error') }}
       </div>
       <div v-else class="stock_body-content">
-        <div class="stock_controls">
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="stock_search"
-            :placeholder="t('panel.stock.search_placeholder')"
-            :aria-label="t('panel.stock.search_placeholder')"
-          >
-        </div>
+        <ProductSearch v-model="searchQuery" class="stock_controls" @submit="submitSearch" />
         <div class="stock_table">
           <div class="stock_table-header" role="row">
             <div class="stock_table-th image">
@@ -216,23 +208,15 @@ type ProductsResponse = {
 
 const sortKey = ref<SortKey | null>(null);
 const sortDirection = ref<SortDirection | null>(null);
-const debouncedSearchQuery = ref('');
-let searchTimer: ReturnType<typeof setTimeout> | undefined;
-
-watch(searchQuery, (value) => {
-  if (searchTimer) clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    currentPage.value = 1;
-    debouncedSearchQuery.value = value.trim();
-  }, 300);
-});
-onBeforeUnmount(() => {
-  if (searchTimer) clearTimeout(searchTimer);
-});
+const submittedSearch = ref('');
+const submitSearch = (query: string) => {
+  currentPage.value = 1;
+  submittedSearch.value = query;
+};
 
 const productsRequestQuery = computed(() => ({
   page_index: currentPage.value - 1,
-  search: debouncedSearchQuery.value || undefined,
+  search: submittedSearch.value || undefined,
   sort_by: sortKey.value || undefined,
   sort_direction: sortDirection.value || undefined,
 }));
@@ -379,25 +363,7 @@ const goPrev = () => {
     }
   }
   &_controls{
-    display: flex;
-    margin-bottom: 12px;
-  }
-  &_search{
-    width: min(100%, 520px);
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid $semi-grey;
-    border-radius: 10px;
-    background: $white;
-    color: $brown;
-    font: inherit;
-    outline: none;
-    &::placeholder{
-      color: $light-brown;
-    }
-    &:focus{
-      border-color: $yellow-brown;
-    }
+    max-width: 520px;
   }
   &_sort{
     display: inline-flex;

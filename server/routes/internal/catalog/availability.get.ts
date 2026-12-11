@@ -12,7 +12,7 @@ type AvailabilityEnvelope = {
 
 export default defineEventHandler(async (event) => {
   const requestQuery = getQuery(event);
-  const allowedKeys = ['category', 'fixation', 'cuts', 'size', 'color', 'form', '0', '1', '2', '3', '4'];
+  const allowedKeys = ['search', 'category', 'fixation', 'cuts', 'size', 'color', 'form', '0', '1', '2', '3', '4'];
   const query = Object.fromEntries(
     allowedKeys
       .filter(key => requestQuery[key] !== undefined && requestQuery[key] !== '')
@@ -22,6 +22,7 @@ export default defineEventHandler(async (event) => {
   try {
     const response = await callFastApiAsNitro<AvailabilityEnvelope>(event, '/api/stock/availability', {
       method: 'GET',
+      timeout: 0,
       query,
     });
     return {

@@ -248,17 +248,30 @@ const purchaseProducts = computed(() => pur.value?.products ?? []);
 
 const deliveryError = ref('');
 
+const scrollToTop = () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+watch(error, (loadError) => {
+  if (loadError) scrollToTop();
+}, { flush: 'post' });
+
+const showDeliveryError = (message: string) => {
+  deliveryError.value = message;
+  scrollToTop();
+};
+
 const deliveryAction = async (action: string) => {
   if (updating.value) return;
   if (hasChanges.value) {
-    deliveryError.value = t('panel.save_changes_first');
+    showDeliveryError(t('panel.save_changes_first'));
     return;
   }
   updating.value = true;
   deliveryError.value = '';
   try {
     if (!await auth.ensureValidAccessToken()) {
-      deliveryError.value = t('panel.cdek_sign_in');
+      showDeliveryError(t('panel.cdek_sign_in'));
       return;
     }
     data.value = await $fetch<PurchaseDetails>('/internal/purchase/delivery', {
@@ -267,8 +280,8 @@ const deliveryAction = async (action: string) => {
     savedPurchasePayload.value = JSON.stringify(purchasePayload.value);
   }
   catch (error) {
-    deliveryError.value = (error as { data?: { data?: { message?: string } } }).data?.data?.message
-      || t('panel.cdek_action_error');
+    showDeliveryError((error as { data?: { data?: { message?: string } } }).data?.data?.message
+      || t('panel.cdek_action_error'));
     try {
       data.value = await $fetch<PurchaseDetails>('/internal/purchase', {
         headers: auth.authHeader, query: { id: route.params.id },
@@ -358,6 +371,7 @@ const updatePurchase = async () => {
 
   const ok = await auth.ensureValidAccessToken();
   if (!ok) {
+    scrollToTop();
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized' });
   }
 
@@ -383,8 +397,8 @@ const updatePurchase = async () => {
     }
   }
   catch (error) {
-    deliveryError.value = (error as { data?: { data?: { message?: string } } }).data?.data?.message
-      || t('panel.order_save_error');
+    showDeliveryError((error as { data?: { data?: { message?: string } } }).data?.data?.message
+      || t('panel.order_save_error'));
   }
   finally {
     updating.value = false;

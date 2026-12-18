@@ -77,7 +77,11 @@ const colorCollator = computed(() => new Intl.Collator(locale.value, { numeric: 
 const route = useRoute();
 const router = useRouter();
 const isClient = ref(false);
-const currentPageIndex = ref(0);
+const readPageIndex = () => {
+  const page = typeof route.query.page === 'string' ? Number(route.query.page) : 1;
+  return Number.isSafeInteger(page) && page > 0 ? page - 1 : 0;
+};
+const currentPageIndex = ref(readPageIndex());
 const previousScrollRestoration = ref<ScrollRestoration | null>(null);
 const headerHeight = ref(0);
 let headerResizeObserver: ResizeObserver | undefined;
@@ -156,20 +160,20 @@ const filterSignature = (filters: Record<string, string>) => JSON.stringify(
   Object.entries(filters).sort(([left], [right]) => left.localeCompare(right)),
 );
 watch(() => route.query, () => {
+  currentPageIndex.value = readPageIndex();
   const nextFilters = readFilterQuery();
   if (filterSignature(nextFilters) !== filterSignature(filtersQuery.value)) {
     filtersQuery.value = nextFilters;
-    currentPageIndex.value = 0;
   }
 });
 watch(filtersQuery, (filters) => {
-  currentPageIndex.value = 0;
   if (filterSignature(filters) === filterSignature(readFilterQuery())) return;
 
+  currentPageIndex.value = 0;
   const query = Object.fromEntries(
     Object.entries(route.query).filter(([key]) => !filterRouteKeys.has(key)),
   );
-  void router.replace({ query: { ...query, ...filters } });
+  void router.replace({ query: { ...query, ...filters, page: undefined } });
 }, { deep: true, flush: 'sync' });
 const scrollToPageTop = () => {
   requestAnimationFrame(() => {
@@ -208,6 +212,9 @@ const searchDraft = ref('');
 const submittedSearch = ref('');
 const submitSearch = (query: string) => {
   currentPageIndex.value = 0;
+  if ('page' in route.query) {
+    void router.replace({ query: { ...route.query, page: undefined } });
+  }
   submittedSearch.value = query;
 };
 const requestFilters = computed(() => ({
@@ -354,16 +361,17 @@ const stockItems = computed(() => stockData.value?.stock ?? []);
 const pageIndex = computed(() => stockData.value?.pageIndex ?? currentPageIndex.value);
 const hasNextPage = computed(() => stockData.value?.hasNextPage ?? false);
 
-const prevPage = () => {
-  if (pageIndex.value <= 0) return;
-  currentPageIndex.value = pageIndex.value - 1;
+const goToPage = (index: number) => {
+  void router.push({ query: { ...route.query, page: index > 0 ? index + 1 : undefined } });
   scrollToPageTop();
 };
 
+const prevPage = () => {
+  if (pageIndex.value > 0) goToPage(pageIndex.value - 1);
+};
+
 const nextPage = () => {
-  if (!hasNextPage.value) return;
-  currentPageIndex.value = pageIndex.value + 1;
-  scrollToPageTop();
+  if (hasNextPage.value) goToPage(pageIndex.value + 1);
 };
 </script>
 

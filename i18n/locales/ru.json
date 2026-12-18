@@ -170,6 +170,7 @@
   "stock": {
     "description": "Описание",
     "attributes": "Характеристики",
+    "back": "Вернуться",
     "back_to_catalog": "Каталог",
     "size": "Размер",
     "color": "Цвет",

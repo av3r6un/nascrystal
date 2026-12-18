@@ -1,6 +1,10 @@
 <template>
   <article class="stock">
     <div class="stock_wrapper">
+      <button type="button" class="btn btn_add stock_back" @click="goBack">
+        <Icon name="nsc:arrow-left" :size="20" />
+        {{ t('stock.back') }}
+      </button>
       <div v-if="showLoading" class="stock_state">
         {{ t('default.loading') }}
       </div>
@@ -87,8 +91,14 @@ definePageMeta({
 });
 
 const route = useRoute();
+const router = useRouter();
 const { t } = useI18n();
 const cart = useCart();
+
+const goBack = () => {
+  if (window.history.state?.back) router.back();
+  else void router.replace('/catalog');
+};
 
 const stockSlug = computed(() => String(route.params.slug ?? ''));
 
@@ -343,6 +353,16 @@ const addToCart = () => {
 .stock{
   padding: 112px 0;
   color: $brown;
+  @media (max-width: 730px) {
+    padding-top: 20px;
+  }
+  &_back{
+    display: none;
+    @media (max-width: 730px) {
+      display: flex;
+      margin-bottom: 24px;
+    }
+  }
   &_wrapper{
     max-width: $wrapper-width;
     margin: $wrapper-pos;

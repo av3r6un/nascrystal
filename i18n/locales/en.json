@@ -170,6 +170,7 @@
   "stock": {
     "description": "Description",
     "attributes": "Attributes",
+    "back": "Back",
     "back_to_catalog": "Catalog",
     "size": "Size",
     "color": "Color",

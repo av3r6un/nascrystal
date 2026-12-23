@@ -109,6 +109,7 @@ const getProductImage = computed(() => {
   &_name{
     color: $brown;
     font-weight: 500;
+    max-width: 250px;
   }
   &_footer{
     display: flex;

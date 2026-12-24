@@ -1,0 +1,78 @@
+@mixin face($family, $file, $weight) {
+  @font-face {
+    font-family: $family;
+    src: url('../../../app/assets/fonts/#{$file}.ttf') format('truetype');
+    font-weight: $weight;
+    font-display: swap;
+  }
+}
+@include face('Inter', 'Inter-Light', 300);
+@include face('Inter', 'Inter-Regular', 500);
+@include face('Inter', 'Inter-Medium', 600);
+@include face('Inter', 'Inter-Bold', 800);
+@include face('Cormorant Garamond', 'CormorantGaramond-Regular', 500);
+@include face('Cormorant Garamond', 'CormorantGaramond-Bold', 800);
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 112px; }
+body { color: $brown; overflow-wrap: anywhere; }
+body:has(dialog[open]) { overflow: hidden; }
+#app { display: flex; flex-direction: column; min-height: 100svh; }
+main.content { width: 100%; padding-block: 112px; flex: 1; }
+h2 { font: bold 32px/1.2 $title-font; }
+h3 { margin: 0; }
+a { text-decoration: none; color: inherit; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible, .btn:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid $yellow-brown;
+  outline-offset: 3px;
+}
+a:hover, .link:hover { color: $yellow-brown; }
+.btn_submit, .btn_add, .icon-btn, .link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn_submit:hover { background: $light-brown; color: $white; }
+.btn_add:hover, .quantity_button:enabled:hover { background: $pinky; color: $brown; }
+.icon-btn { width: 36px; height: 36px; font-size: 16px; }
+.link { font-size: 14px; color: $light-brown; text-decoration: underline; text-underline-offset: 3px; }
+[aria-pressed=true] svg { fill: currentColor; }
+.heading { margin: 0 0 32px; }
+div.heading, .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+div.heading { justify-content: space-between; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.stack label { font-size: 16px; font-weight: 600; }
+.stack input, .stack textarea { margin: 8px 0 0; font-weight: 400; }
+.stack textarea { resize: vertical; }
+.stack p { font-size: 14px; line-height: 1.5; color: $light-brown; }
+.stack .actions { display: grid; grid-template-columns: 1fr auto; }
+.panel { padding: 20px; border: 1px solid $semi-grey; background: $light-pink; border-radius: 12px; }
+.empty { color: $light-brown; line-height: 1.5; }
+.products { display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); justify-items: center; }
+.error, .stack .error { color: #b71c1c; }
+.warning { padding: 12px; text-align: center; background: $pinky; margin-bottom: 20px; }
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  padding: 16px 24px;
+  background: $brown;
+  color: $white;
+  border-radius: 8px;
+  z-index: 6;
+  pointer-events: none;
+  font-size: 14px;
+}
+@media (max-width: 768px) {
+  main.content { padding-block: 48px; }
+  .heading { margin-bottom: 24px; }
+  .base_title { font-size: 38px; }
+  h2 { font-size: 28px; }
+  .input_wide, .input_wide-textarea { font-size: 16px; }
+}
+@media (max-width: 500px) {
+  main.content { padding-inline: 20px; }
+  .stack .actions { grid-template-columns: 1fr; }
+  .btn_add { min-height: 40px; }
+}

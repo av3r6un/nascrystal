@@ -29,3 +29,5 @@ docker-compose.example.yml
 .unused
 .unused_locales
 .removed
+storage/uploads
+!storage/uploads/.gitkeep

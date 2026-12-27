@@ -1,3 +1,5 @@
+import { invalidatePublicData } from '@@/server/services/public-cache';
+
 type StaticEnvelope<T> = {
   status?: string;
   body?: T;
@@ -33,5 +35,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  invalidatePublicData('ru', 'en');
   return response.body ?? {};
 });

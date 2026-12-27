@@ -105,6 +105,7 @@ const { data, pending, error } = await useAsyncData(
     }
 
     const response = await $fetch<Record<string, unknown>>('/internal/purchases', {
+      retry: 0,
       headers: auth.authHeader,
     });
     return { items: response };

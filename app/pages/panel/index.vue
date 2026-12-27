@@ -237,7 +237,7 @@ const { data: productsData } = await useAsyncData<ProductStatsResponse>(
 const { data: purchasesData, pending: purchasesPending, error: purchasesError } = await useAsyncData<DashboardPurchase[]>('panel-dashboard-purchases', async () => {
   const ok = await auth.ensureValidAccessToken();
   if (!ok) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' });
-  return await $fetch<DashboardPurchase[]>('/internal/purchases', { method: 'GET', headers: auth.authHeader });
+  return await $fetch<DashboardPurchase[]>('/internal/purchases', { retry: 0, method: 'GET', headers: auth.authHeader });
 }, { server: false, default: () => [] });
 
 const changes = computed(() => Array.isArray(data.value?.items) ? data.value.items : []);

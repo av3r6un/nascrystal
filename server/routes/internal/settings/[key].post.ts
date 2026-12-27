@@ -1,3 +1,5 @@
+import { invalidatePublicData } from '@@/server/services/public-cache';
+
 type SettingsEnvelope<T> = {
   status?: string;
   body?: T;
@@ -52,5 +54,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  invalidatePublicData('settings');
   return response.body ?? {};
 });

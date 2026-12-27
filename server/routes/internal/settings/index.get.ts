@@ -1,23 +1,20 @@
 import { callFastApiAsNitro } from '@@/server/services/auth.service';
+import { readPublicData } from '@@/server/services/public-cache';
 
-type SettingsEnvelope<T> = {
+type SettingsEnvelope = {
   status?: string;
-  body?: T;
+  body?: Record<string, unknown>;
 };
 
 export default defineEventHandler(async (event) => {
   try {
-    const response = await callFastApiAsNitro<SettingsEnvelope<Record<string, unknown>>>(
-      event,
-      '/api/settings/',
-      { method: 'GET' },
-    );
-
-    if (response.status !== 'success' || !response.body) {
-      return {};
-    }
-
-    return response.body;
+    return await readPublicData('settings', async () => {
+      const response = await callFastApiAsNitro<SettingsEnvelope>(event, '/api/settings/', { method: 'GET' });
+      if (response.status !== 'success' || !response.body || typeof response.body !== 'object' || Array.isArray(response.body)) {
+        throw new Error('Invalid settings response from backend');
+      }
+      return response.body;
+    });
   }
   catch (error) {
     console.error('Settings request failed', error);
